@@ -1,0 +1,3 @@
+{{ include "allein.component" (dict "root" . "role" "api" "values" .Values.api "credentials" (list "database" "objectStorage" "oidc") "files" true) }}
+---
+{{ include "allein.service" (dict "root" . "role" "api" "files" true) }}

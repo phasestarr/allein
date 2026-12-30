@@ -1,0 +1,24 @@
+# A second safeguard: the number of pods, and the size of each one.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: {{ include "allein.fullname" . }}-sandbox
+  namespace: {{ include "allein.sandboxNamespace" . }}
+  labels: {{ include "allein.labels" (dict "root" . "component" "sandbox") | nindent 4 }}
+  annotations: {{ include "allein.wave" -2 | nindent 4 }}
+spec:
+  hard:
+    # Room for the checks, and for sandboxes that are being deleted.
+    pods: {{ add .Values.limits.app.liveSandboxes 5 | quote }}
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: {{ include "allein.fullname" . }}-sandbox
+  namespace: {{ include "allein.sandboxNamespace" . }}
+  labels: {{ include "allein.labels" (dict "root" . "component" "sandbox") | nindent 4 }}
+  annotations: {{ include "allein.wave" -2 | nindent 4 }}
+spec:
+  limits:
+    - type: Container
+      max: {{ toYaml .Values.sandbox.resources.limits | nindent 8 }}

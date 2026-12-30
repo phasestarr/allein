@@ -1,0 +1,1 @@
+{{ include "allein.component" (dict "root" . "role" "worker" "values" .Values.worker "credentials" (list "database" "objectStorage")) }}

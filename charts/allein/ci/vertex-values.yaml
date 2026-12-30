@@ -1,0 +1,28 @@
+publicUrl: https://allein.example.com
+ingress:
+  enabled: true
+  className: example
+  tlsSecret: allein-tls
+database:
+  existingSecret: allein-database
+objectStorage:
+  endpoint: https://s3.example.com
+  bucket: allein
+  existingSecret: allein-object-storage
+oidc:
+  provider: entra
+  issuer: https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000/v2.0
+  clientId: 00000000-0000-0000-0000-000000000000
+  existingSecret: allein-oidc
+model:
+  vertex:
+    project: example
+    workloadIdentityProvider: projects/1/locations/global/workloadIdentityPools/allein/providers/cluster
+image:
+  pullSecrets: [registry]
+extraEnv:
+  - {name: HTTPS_PROXY, value: http://proxy.example.com:3128}
+extraVolumes:
+  - {name: ca, configMap: {name: company-ca}}
+extraVolumeMounts:
+  - {name: ca, mountPath: /etc/ssl/certs/company.pem, subPath: ca.pem}

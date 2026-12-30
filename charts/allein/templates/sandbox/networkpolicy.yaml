@@ -1,0 +1,25 @@
+# Sandboxes reach only the model gateway, and only the worker reaches them.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "allein.fullname" . }}-sandbox
+  namespace: {{ include "allein.sandboxNamespace" . }}
+  labels: {{ include "allein.labels" (dict "root" . "component" "sandbox") | nindent 4 }}
+  annotations: {{ include "allein.wave" -2 | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports: [{port: 8080}]
+      from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: {{ .Release.Namespace }}}
+          podSelector:
+            matchLabels: {{ include "allein.selectorLabels" (dict "root" . "component" "worker") | nindent 14 }}
+  egress:
+    - ports: [{port: 8080}]
+      to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: {{ .Release.Namespace }}}
+          podSelector:
+            matchLabels: {{ include "allein.selectorLabels" (dict "root" . "component" "model-gateway") | nindent 14 }}

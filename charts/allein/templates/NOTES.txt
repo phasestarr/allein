@@ -1,0 +1,14 @@
+Allein {{ include "allein.version" . }} is installed.
+
+  Address:    {{ .Values.publicUrl }}
+{{- if not (or .Values.ingress.enabled .Values.httpRoute.enabled) }}
+              Neither ingress nor httpRoute is enabled. Connect this address to the
+              Service {{ include "allein.fullname" . }}-web yourself.
+{{- end }}
+  Sign-in:    register {{ trimSuffix "/" .Values.publicUrl }}/api/auth/callback as the redirect URI
+  Sandboxes:  namespace {{ include "allein.sandboxNamespace" . }}, RuntimeClass {{ .Values.sandbox.runtimeClassName }}
+
+Check the installation:
+
+  kubectl get pods,jobs -n {{ .Release.Namespace }}
+  kubectl get jobs -n {{ include "allein.sandboxNamespace" . }}

@@ -1,0 +1,10 @@
+apiVersion: v2
+name: allein
+description: Self-hosted web platform for running Google Antigravity agents
+type: application
+# A release sets both versions from its Git tag.
+version: 0.0.0-dev
+appVersion: dev
+kubeVersion: ">=1.29.0-0"
+home: https://github.com/phasestarr/allein
+sources: [https://github.com/phasestarr/allein]

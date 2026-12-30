@@ -1,0 +1,3 @@
+{{ include "allein.component" (dict "root" . "role" "file-gateway" "values" .Values.fileGateway "credentials" list) }}
+---
+{{ include "allein.service" (dict "root" . "role" "file-gateway") }}

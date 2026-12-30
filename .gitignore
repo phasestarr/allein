@@ -1,0 +1,16 @@
+#
+.DS_Store
+.idea/
+
+tests/kind/local/
+
+# Build results
+dist/
+web/dist/
+node_modules/
+__pycache__/
+.ruff_cache/
+
+# Secrets
+*.pem
+*.key

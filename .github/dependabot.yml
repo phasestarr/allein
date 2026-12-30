@@ -1,0 +1,20 @@
+# The sandbox image is updated by hand, because its content has to be tested
+# together with the Antigravity SDK.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule: {interval: weekly}
+    groups: {go: {patterns: ["*"]}}
+  - package-ecosystem: npm
+    directory: /web
+    schedule: {interval: weekly}
+    groups: {web: {patterns: ["*"]}}
+  - package-ecosystem: docker
+    directories: [/, /web]
+    schedule: {interval: weekly}
+    groups: {images: {patterns: ["*"]}}
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}
+    groups: {actions: {patterns: ["*"]}}

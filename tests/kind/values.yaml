@@ -1,0 +1,19 @@
+# Chart settings for the local cluster. The Secrets are created by install.sh.
+publicUrl: http://localhost:8080
+database:
+  existingSecret: allein-database
+objectStorage:
+  endpoint: http://storage:7070
+  bucket: allein
+  existingSecret: allein-object-storage
+oidc:
+  provider: oidc
+  issuer: http://oidc:5556
+  clientId: allein
+  existingSecret: allein-oidc
+model:
+  vertex:
+    project: local
+image:
+  registry: docker.io/library
+  tag: dev

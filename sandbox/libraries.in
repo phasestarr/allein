@@ -1,0 +1,27 @@
+# Python libraries for the agent. After a change, update libraries.txt:
+# uv pip compile libraries.in -o libraries.txt --python-version 3.13 --python-platform linux --only-binary :all: --generate-hashes --upgrade
+pandas
+numpy
+scipy
+scikit-learn
+statsmodels
+matplotlib
+seaborn
+sympy
+pyarrow
+openpyxl
+xlsxwriter
+xlrd
+python-docx
+python-pptx
+pypdf
+pdfplumber
+pypdfium2
+pdf2image
+reportlab
+img2pdf
+pillow
+tqdm
+python-dateutil
+pytz
+joblib

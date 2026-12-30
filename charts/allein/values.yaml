@@ -1,0 +1,158 @@
+# Settings of an Allein installation. Values marked "required" have no default.
+# Credentials never go into this file. Create Secrets in the application
+# namespace and enter their names. Sizes are given in Mi: 1 GiB is 1024Mi.
+
+# -- Required. The address in the browser. It must use HTTPS.
+publicUrl: ""
+
+# -- Access from outside. Enable one of the two, or create your own route to the
+# Service "<release>-web".
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  tlsSecret: ""             # Secret with the certificate. Empty: the controller's default.
+httpRoute:                  # for the Gateway API
+  enabled: false
+  annotations: {}
+  parentRefs: []
+
+database:
+  existingSecret: ""        # required
+  uriKey: uri
+
+objectStorage:
+  endpoint: ""              # required
+  region: us-east-1
+  bucket: ""                # required
+  existingSecret: ""        # required
+  accessKeyIdKey: accessKeyId
+  secretAccessKeyKey: secretAccessKey
+
+oidc:
+  provider: ""              # required: entra, or oidc for any other provider
+  issuer: ""                # required
+  clientId: ""              # required
+  existingSecret: ""        # required
+  clientSecretKey: clientSecret
+
+model:
+  provider: vertex          # or gemini
+  vertex:
+    project: ""             # required for vertex
+    location: global
+    # projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>
+    # Empty: Google's libraries find the credentials of the environment.
+    workloadIdentityProvider: ""
+  gemini:
+    existingSecret: ""      # required for gemini
+    apiKeyKey: apiKey
+
+sandbox:
+  namespace: ""             # empty: the application namespace with "-sandbox" at the end
+  createNamespace: true     # false if you create it yourself, see docs/deploy
+  runtimeClassName: gvisor
+  image: ""                 # your own image, built on top of the default one
+  idleTimeout: 5m
+  resources:
+    requests: {cpu: 100m, memory: 512Mi, ephemeral-storage: 2048Mi}
+    # Temporary storage has to be more than both volumes together.
+    limits: {cpu: "1", memory: 2048Mi, ephemeral-storage: 6144Mi}
+  volumes:
+    data: 4096Mi            # /workspace and /state, well above limits.workspace.size
+    tmp: 1024Mi
+  nodeSelector: {kubernetes.io/arch: amd64}  # the images exist only for amd64
+  tolerations: []
+
+retention:
+  saves: 30d
+
+loginSession:
+  idle: 8h
+  total: 24h
+
+limits:
+  user:
+    unfinishedRuns: 3
+    weeklyTokens: 10000000
+    storedBytes: 10240Mi
+  app:
+    runningRuns: 30
+    liveSandboxes: 40
+    queueTime: 30m
+    weeklyTokens: 200000000
+    storedBytes: ""         # somewhat below the bucket's real capacity
+  run:
+    duration: 60m
+    backgroundSilence: 10m
+    cleanupDuration: 10m
+  workspace:
+    size: 2560Mi            # including the files of the next message
+    fileSize: 1024Mi        # one file that the agent writes
+    cleanupSize: 2048Mi     # either of these starts a cleanup
+    cleanupFiles: 20000
+  files:
+    size: 100Mi
+    perMessage: 10
+    perMessageSize: 500Mi
+    uploadsPerThread: 100
+    perRun: 20              # copied from the answers of one run
+  messageCharacters: 100000
+  threadTitleCharacters: 25
+  displayNameCharacters: 50
+
+telemetry:
+  otlpEndpoint: ""          # empty: nothing is sent
+
+# -- Images. The default tag is the version of the chart.
+image:
+  registry: ghcr.io/phasestarr
+  tag: ""
+  pullPolicy: IfNotPresent
+  # Names of Secrets. They must exist in both namespaces, so create the sandbox
+  # namespace yourself as well.
+  pullSecrets: []
+
+# -- Components
+web:
+  replicas: 2
+  resources:
+    requests: {cpu: 50m, memory: 32Mi}
+    limits: {memory: 128Mi}
+api:
+  replicas: 2
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {memory: 512Mi}
+fileGateway:
+  replicas: 2
+  adapter:
+    url: ""                 # HTTP service that checks or changes files
+    previews: false         # also send image previews through it
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {memory: 256Mi}
+worker:
+  replicas: 2
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {memory: 512Mi}
+provisioner:
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {memory: 256Mi}
+modelGateway:
+  replicas: 2
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {memory: 2048Mi}
+
+# -- For all server components, for example a proxy or additional CA certificates.
+extraEnv: []
+extraVolumes: []
+extraVolumeMounts: []
+
+# -- Placement of the application pods. Sandboxes have their own settings above.
+nodeSelector: {kubernetes.io/arch: amd64}
+tolerations: []
+affinity: {}

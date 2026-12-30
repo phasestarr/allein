@@ -1,0 +1,24 @@
+publicUrl: https://allein.example.com
+httpRoute:
+  enabled: true
+  parentRefs: [{name: example, namespace: gateways}]
+database:
+  existingSecret: allein-database
+objectStorage:
+  endpoint: https://s3.example.com
+  bucket: allein
+  existingSecret: allein-object-storage
+oidc:
+  provider: oidc
+  issuer: https://id.example.com
+  clientId: allein
+  existingSecret: allein-oidc
+model:
+  provider: gemini
+  gemini:
+    existingSecret: allein-gemini
+sandbox:
+  namespace: example-sandboxes
+  createNamespace: false
+  nodeSelector: {sandbox: "true"}
+  tolerations: [{key: sandbox, operator: Exists}]

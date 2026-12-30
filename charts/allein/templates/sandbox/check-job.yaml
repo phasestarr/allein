@@ -1,0 +1,39 @@
+{{- define "allein.sandboxCheckJob" -}}
+backoffLimit: 1
+activeDeadlineSeconds: 300
+template:
+  metadata:
+    labels: {{ include "allein.labels" (dict "root" . "component" "sandbox-check") | nindent 6 }}
+  spec:
+    restartPolicy: Never
+    runtimeClassName: {{ .Values.sandbox.runtimeClassName }}
+    automountServiceAccountToken: false
+    securityContext: {{ include "allein.podSecurity" . | nindent 6 }}
+    {{- include "allein.pullSecrets" . | nindent 4 }}
+    containers:
+      - name: check
+        image: {{ include "allein.image" (dict "root" . "name" "allein") }}
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        args: [check-sandbox]
+        resources:
+          # Without its own storage limit, it would request the maximum of a sandbox.
+          requests: {cpu: 50m, memory: 64Mi, ephemeral-storage: 16Mi}
+          limits: {cpu: 500m, memory: 256Mi, ephemeral-storage: 128Mi}
+        securityContext: {{ include "allein.containerSecurity" . | nindent 10 }}
+    {{- with .Values.sandbox.nodeSelector }}
+    nodeSelector: {{ toYaml . | nindent 6 }}
+    {{- end }}
+    {{- with .Values.sandbox.tolerations }}
+    tolerations: {{ toYaml . | nindent 6 }}
+    {{- end }}
+{{- end }}
+{{- $spec := include "allein.sandboxCheckJob" . }}
+# Confirms that the RuntimeClass really starts pods on gVisor.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "allein.fullname" . }}-check-{{ $spec | sha256sum | trunc 10 }}
+  namespace: {{ include "allein.sandboxNamespace" . }}
+  labels: {{ include "allein.labels" (dict "root" . "component" "sandbox-check") | nindent 4 }}
+  annotations: {{ include "allein.wave" -1 | nindent 4 }}
+spec: {{ $spec | nindent 2 }}
