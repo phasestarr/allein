@@ -1,0 +1,42 @@
+{{- define "allein.migrationJob" -}}
+backoffLimit: 3
+template:
+  metadata:
+    labels: {{ include "allein.labels" (dict "root" . "component" "migration") | nindent 6 }}
+  spec:
+    restartPolicy: Never
+    serviceAccountName: {{ include "allein.fullname" . }}
+    automountServiceAccountToken: false
+    securityContext: {{ include "allein.podSecurity" . | nindent 6 }}
+    {{- include "allein.pullSecrets" . | nindent 4 }}
+    containers:
+      - name: migrate
+        image: {{ include "allein.image" (dict "root" . "name" "allein") }}
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        args: [migrate]
+        env:
+          {{- include "allein.credentials" (dict "root" . "credentials" (list "database")) | nindent 10 }}
+          {{- with .Values.extraEnv }}{{ toYaml . | nindent 10 }}{{ end }}
+        resources:
+          requests: {cpu: 50m, memory: 64Mi}
+          limits: {memory: 256Mi}
+        securityContext: {{ include "allein.containerSecurity" . | nindent 10 }}
+        {{- with .Values.extraVolumeMounts }}
+        volumeMounts: {{ toYaml . | nindent 10 }}
+        {{- end }}
+    {{- with .Values.extraVolumes }}
+    volumes: {{ toYaml . | nindent 6 }}
+    {{- end }}
+    {{- include "allein.placement" . | nindent 4 }}
+{{- end }}
+{{- $spec := include "allein.migrationJob" . }}
+# A Job cannot be changed, so its name contains a hash of its definition.
+# Without ttlSecondsAfterFinished: Argo CD would run a deleted Job again.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "allein.fullname" . }}-migrate-{{ $spec | sha256sum | trunc 10 }}
+  namespace: {{ .Release.Namespace }}
+  labels: {{ include "allein.labels" (dict "root" . "component" "migration") | nindent 4 }}
+  annotations: {{ include "allein.wave" -1 | nindent 4 }}
+spec: {{ $spec | nindent 2 }}

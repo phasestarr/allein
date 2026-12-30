@@ -1,0 +1,38 @@
+{{/* Who may connect to which component. The web app accepts everyone. Outgoing
+connections are not limited, because the chart cannot know the addresses of the
+database and other services. The API serves files on a port of its own, so that
+only the file gateway can reach them. */}}
+{{- $allowed := dict
+  "api" (dict "web" "http" "file-gateway" "files")
+  "file-gateway" (dict "web" "http")
+  "model-gateway" (dict "sandboxes" "http")
+  "worker" dict
+  "provisioner" dict }}
+{{- range $component, $sources := $allowed }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "allein.fullname" $ }}-{{ $component }}
+  namespace: {{ $.Release.Namespace }}
+  labels: {{ include "allein.labels" (dict "root" $ "component" $component) | nindent 4 }}
+  annotations: {{ include "allein.wave" -2 | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{ include "allein.selectorLabels" (dict "root" $ "component" $component) | nindent 6 }}
+  policyTypes: [Ingress]
+  {{- with $sources }}
+  ingress:
+    {{- range $source, $port := . }}
+    - ports: [{port: {{ $port }}}]
+      from:
+        {{- if eq $source "sandboxes" }}
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: {{ include "allein.sandboxNamespace" $ }}}
+        {{- else }}
+        - podSelector:
+            matchLabels: {{ include "allein.selectorLabels" (dict "root" $ "component" $source) | nindent 14 }}
+        {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}

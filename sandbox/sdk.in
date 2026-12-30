@@ -1,0 +1,3 @@
+# The Antigravity SDK. After a change, update sdk.txt:
+# uv pip compile sdk.in -o sdk.txt --python-version 3.13 --python-platform linux --only-binary :all: --generate-hashes --upgrade
+google-antigravity==0.1.24

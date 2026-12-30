@@ -1,0 +1,12 @@
+{
+  "name": "allein-sandbox",
+  "private": true,
+  "dependencies": {
+    "docx": "9.22.0",
+    "pptxgenjs": "4.0.1",
+    "typescript": "7.1.2"
+  },
+  "overrides": {
+    "image-size": "2.4.0"
+  }
+}

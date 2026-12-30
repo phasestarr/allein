@@ -1,0 +1,1 @@
+{{ include "allein.component" (dict "root" . "role" "provisioner" "values" .Values.provisioner "credentials" (list "database") "account" "provisioner" "token" true "single" true) }}

@@ -1,0 +1,26 @@
+{{/* Answers can take minutes, so open requests get time to finish. */}}
+{{ include "allein.component" (dict "root" . "role" "model-gateway" "values" .Values.modelGateway "credentials" (list "database" "model") "account" "model-gateway" "google" true "grace" 300) }}
+---
+{{ include "allein.service" (dict "root" . "role" "model-gateway") }}
+{{- $vertex := .Values.model.vertex }}
+{{- if and (eq .Values.model.provider "vertex") $vertex.workloadIdentityProvider }}
+---
+# Tells Google's libraries how to exchange the service account token. No secret.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "allein.fullname" . }}-google
+  namespace: {{ .Release.Namespace }}
+  labels: {{ include "allein.labels" (dict "root" . "component" "model-gateway") | nindent 4 }}
+  annotations: {{ include "allein.wave" -2 | nindent 4 }}
+data:
+  credentials.json: |
+    {
+      "type": "external_account",
+      "universe_domain": "googleapis.com",
+      "audience": "//iam.googleapis.com/{{ $vertex.workloadIdentityProvider }}",
+      "subject_token_type": "urn:ietf:params:oauth:token-type:jwt",
+      "token_url": "https://sts.googleapis.com/v1/token",
+      "credential_source": {"file": "/var/run/service-account/token", "format": {"type": "text"}}
+    }
+{{- end }}

@@ -1,0 +1,36 @@
+# start.sh fills in the placeholders.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: model-gateway, namespace: allein}
+spec:
+  selector: {matchLabels: {app: model-gateway}}
+  template:
+    metadata: {labels: {app: model-gateway}}
+    spec:
+      serviceAccountName: allein-model-gateway
+      containers:
+      - name: gateway
+        image: allein-local-gateway
+        imagePullPolicy: Never
+        env:
+        - {name: PROJECT_ID, value: "${PROJECT_ID}"}
+        - {name: LOCATION, value: "${LOCATION}"}
+        - {name: GOOGLE_APPLICATION_CREDENTIALS, value: /etc/google/credential-configuration.json}
+        - {name: RUN_TOKEN, valueFrom: {secretKeyRef: {name: run-token, key: token}}}
+        volumeMounts:
+        - {name: google, mountPath: /etc/google, readOnly: true}
+        - {name: token, mountPath: /var/run/service-account, readOnly: true}
+        readinessProbe: {httpGet: {path: /healthz, port: 8080}, periodSeconds: 1}
+      volumes:
+      - {name: google, configMap: {name: google-credentials}}
+      - name: token
+        projected:
+          sources:
+          - serviceAccountToken: {path: token, expirationSeconds: 3600, audience: "${AUDIENCE}"}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: model-gateway, namespace: allein}
+spec:
+  selector: {app: model-gateway}
+  ports: [{port: 8080}]

@@ -1,0 +1,116 @@
+{{- define "allein.nginx" -}}
+{{- $service := include "allein.fullname" . -}}
+pid /tmp/nginx.pid;
+worker_processes auto;
+error_log /dev/stderr warn;
+events { worker_connections 4096; }
+http {
+  include /etc/nginx/mime.types;
+  default_type application/octet-stream;
+  client_body_temp_path /tmp/client_body;
+  proxy_temp_path /tmp/proxy;
+  fastcgi_temp_path /tmp/fastcgi;
+  uwsgi_temp_path /tmp/uwsgi;
+  scgi_temp_path /tmp/scgi;
+  log_format json escape=json '{"time":"$time_iso8601","method":"$request_method","path":"$uri","status":"$status","bytes":"$body_bytes_sent","seconds":"$request_time"}';
+  access_log /dev/stdout json;
+  server_tokens off;
+  gzip on;
+  gzip_types text/css application/javascript image/svg+xml;
+
+  server {
+    listen 8080;
+    root /usr/share/nginx/html;
+
+    # Pass data on as it arrives: progress is streamed, and uploads are large.
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_buffering off;
+
+    location /api/files/ {
+      proxy_pass http://{{ $service }}-file-gateway:8080;
+      proxy_request_buffering off;
+      client_max_body_size 0; # the file gateway checks the size
+      proxy_read_timeout 10m;
+      proxy_send_timeout 10m;
+    }
+    location /api/ {
+      proxy_pass http://{{ $service }}-api:8080;
+    }
+    location /assets/ { # names contain a hash of the content
+      add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+    location / {
+      add_header Cache-Control "no-cache";
+      try_files $uri /index.html;
+    }
+    location = /healthz {
+      access_log off;
+      return 200;
+    }
+  }
+}
+{{- end }}
+{{- $labels := dict "root" . "component" "web" }}
+{{- $name := printf "%s-web" (include "allein.fullname" .) }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels: {{ include "allein.labels" $labels | nindent 4 }}
+  annotations: {{ include "allein.wave" -2 | nindent 4 }}
+data:
+  nginx.conf: |
+    {{- include "allein.nginx" . | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels: {{ include "allein.labels" $labels | nindent 4 }}
+spec:
+  replicas: {{ .Values.web.replicas }}
+  selector:
+    matchLabels: {{ include "allein.selectorLabels" $labels | nindent 6 }}
+  template:
+    metadata:
+      labels: {{ include "allein.labels" $labels | nindent 8 }}
+      annotations:
+        checksum/config: {{ include "allein.nginx" . | sha256sum }}
+    spec:
+      serviceAccountName: {{ include "allein.fullname" . }}
+      automountServiceAccountToken: false
+      securityContext: {{ include "allein.podSecurity" . | nindent 8 }}
+      {{- include "allein.pullSecrets" . | nindent 6 }}
+      containers:
+        - name: web
+          image: {{ include "allein.image" (dict "root" . "name" "allein-web") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [nginx, -g, daemon off;]
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 20
+          resources: {{ toYaml .Values.web.resources | nindent 12 }}
+          securityContext: {{ include "allein.containerSecurity" . | nindent 12 }}
+          volumeMounts:
+            - {name: config, mountPath: /etc/nginx/nginx.conf, subPath: nginx.conf, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: config
+          configMap: {name: {{ $name }}}
+        - name: tmp
+          emptyDir: {}
+      {{- include "allein.placement" . | nindent 6 }}
+      {{- include "allein.spread" $labels | nindent 6 }}
+---
+{{ include "allein.disruptionBudget" $labels }}
+---
+{{ include "allein.service" (dict "root" . "role" "web" "port" 80) }}

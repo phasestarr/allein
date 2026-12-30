@@ -1,0 +1,23 @@
+# The only Kubernetes permission in Allein: the provisioner manages sandbox pods.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "allein.fullname" . }}-provisioner
+  namespace: {{ include "allein.sandboxNamespace" . }}
+  labels: {{ include "allein.labels" (dict "root" . "component" "provisioner") | nindent 4 }}
+  annotations: {{ include "allein.wave" -2 | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch, create, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "allein.fullname" . }}-provisioner
+  namespace: {{ include "allein.sandboxNamespace" . }}
+  labels: {{ include "allein.labels" (dict "root" . "component" "provisioner") | nindent 4 }}
+  annotations: {{ include "allein.wave" -2 | nindent 4 }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: {{ include "allein.fullname" . }}-provisioner}
+subjects:
+  - {kind: ServiceAccount, name: {{ include "allein.fullname" . }}-provisioner, namespace: {{ .Release.Namespace }}}

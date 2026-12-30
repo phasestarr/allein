@@ -1,0 +1,25 @@
+# What the chart creates in a real installation.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: allein-sandbox
+  labels: {pod-security.kubernetes.io/enforce: restricted}
+---
+# The only identity that Google accepts.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: allein-model-gateway, namespace: allein}
+automountServiceAccountToken: false
+---
+# Sandboxes reach only the model gateway, and nothing connects to them.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: sandbox, namespace: allein-sandbox}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: allein}}
+          podSelector: {matchLabels: {app: model-gateway}}
+      ports: [{port: 8080, protocol: TCP}]

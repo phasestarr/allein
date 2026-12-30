@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "allein.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels: {{ include "allein.labels" (dict "root" . "component" "config") | nindent 4 }}
+  annotations: {{ include "allein.wave" -2 | nindent 4 }}
+data:
+  config.yaml: |
+    {{- include "allein.config" . | nindent 4 }}

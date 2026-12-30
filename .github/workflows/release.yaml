@@ -1,0 +1,56 @@
+# Publishes main as a numbered version and creates the Git tag and the GitHub
+# release. Started by hand: Actions > Release > Run workflow.
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: New version, such as 1.2.3 or 1.2.3-rc.1
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+env:
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          number='(0|[1-9][0-9]*)'
+          [ "$GITHUB_REF" = refs/heads/main ] || fail "Releases are made from main."
+          [[ $VERSION =~ ^$number\.$number\.$number(-rc\.$number)?$ ]] || fail "Not a valid version: $VERSION"
+          if gh api --silent "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" 2>/dev/null; then
+            fail "Version $VERSION exists already."
+          fi
+
+  publish:
+    needs: version
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish.yaml
+    with:
+      version: ${{ inputs.version }}
+
+  release:
+    needs: publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ $VERSION == *-* ]]; then prerelease=true; else prerelease=false; fi
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$VERSION" --generate-notes --prerelease=$prerelease

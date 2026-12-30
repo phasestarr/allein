@@ -1,0 +1,11 @@
+extends: default
+ignore: |
+  charts/allein/templates/
+  tests/kind/local/
+  node_modules/
+rules:
+  document-start: disable
+  line-length: {max: 160}
+  indentation: {indent-sequences: whatever}
+  comments: {min-spaces-from-content: 1}
+  truthy: {check-keys: false}

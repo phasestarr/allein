@@ -1,0 +1,10 @@
+{{- if .Values.sandbox.createNamespace }}
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ include "allein.sandboxNamespace" . }}
+  labels:
+    {{- include "allein.labels" (dict "root" . "component" "sandbox") | nindent 4 }}
+    pod-security.kubernetes.io/enforce: restricted
+  annotations: {{ include "allein.wave" -3 | nindent 4 }}
+{{- end }}
